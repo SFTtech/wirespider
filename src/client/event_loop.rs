@@ -91,7 +91,9 @@ pub async fn event_loop(
             .unwrap();
         StaticSecret::from(secret_key_bytes)
     } else {
-        let private_key = StaticSecret::random_from_rng(OsRng);
+        let mut secret_key_bytes = [0u8; 32];
+        rng.fill(&mut secret_key_bytes);
+        let private_key = StaticSecret::from(secret_key_bytes);
         tokio::fs::write(
             &start_opts.private_key,
             BASE64_STANDARD.encode(private_key.to_bytes()),
