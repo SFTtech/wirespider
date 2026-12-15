@@ -7,6 +7,7 @@ use tokio::time::timeout;
 use tracing::instrument;
 
 use boringtun::noise::Tunn;
+use boringtun::x25519::{PublicKey as BoringTunPublicKey, StaticSecret as BoringTunStaticSecret};
 use x25519_dalek::{PublicKey, StaticSecret};
 
 #[instrument(skip(priv_key, pub_key))]
@@ -45,7 +46,9 @@ async fn check_ip(
     let socket = UdpSocket::bind("0.0.0.0:0").await?;
     socket.connect(dest).await?;
     let mut buffer = [0u8; 148]; // size from boringtun::noise::HANDSHAKE_INIT_SZ
-    let tun = Tunn::new(priv_key, pub_key, None, None, 1, None);
+    let boringtun_priv_key = BoringTunStaticSecret::from(priv_key.to_bytes());
+    let boringtun_pub_key = BoringTunPublicKey::from(*pub_key.as_bytes());
+    let tun = Tunn::new(boringtun_priv_key, boringtun_pub_key, None, None, 1, None);
     tokio::pin!(tun);
     match tun.format_handshake_initiation(&mut buffer, false) {
         boringtun::noise::TunnResult::Err(_) => return Ok(None),
